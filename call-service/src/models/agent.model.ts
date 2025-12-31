@@ -4,10 +4,13 @@ import {
   Model,
   DataType,
   HasMany,
+  ForeignKey,
+  BelongsTo,
   AutoIncrement,
   BeforeCreate,
 } from 'sequelize-typescript';
 import { Cdr } from './cdr.model';
+import { Project } from './project.model';
 
 @Table({ tableName: 'agents', underscored: true, timestamps: true })
 export class Agent extends Model {
@@ -18,9 +21,20 @@ export class Agent extends Model {
   })
   declare id: string;
 
-  // admin id of type agent
-  @Column({ type: DataType.STRING(64), allowNull: false, field: 'admin_id' })
-  adminId!: string;
+  @ForeignKey(() => Project)
+  @Column({ type: DataType.UUID, allowNull: true, field: 'project_id' })
+  projectId!: string | null;
+
+  @BelongsTo(() => Project)
+  project!: Project | null;
+
+  // admin id of type agent (legacy field)
+  @Column({ type: DataType.STRING(64), allowNull: true, field: 'admin_id' })
+  adminId!: string | null;
+
+  // External user ID from the project's system
+  @Column({ type: DataType.STRING(255), allowNull: true, field: 'external_user_id' })
+  externalUserId!: string | null;
 
   @AutoIncrement
   @Column({

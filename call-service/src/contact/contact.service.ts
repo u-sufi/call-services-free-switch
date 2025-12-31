@@ -1,13 +1,27 @@
-// src/contact/contact.service.ts
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/sequelize';
 import { Contact } from '../models';
-import {
-  CreateContactDto,
-  UpdateContactDto,
-  GetContactsQueryDto,
-} from '@ahk-enterprise/shared';
 import { Op } from 'sequelize';
+
+interface CreateContactDto {
+  phone: string;
+  name?: string | null;
+  agentId?: string;
+}
+
+interface UpdateContactDto {
+  phone?: string;
+  name?: string | null;
+}
+
+interface GetContactsQueryDto {
+  limit?: number;
+  offset?: number;
+  phone?: string;
+  name?: string;
+  agentId?: string;
+  search?: string;
+}
 
 @Injectable()
 export class ContactService {

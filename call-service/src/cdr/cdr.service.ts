@@ -1,14 +1,38 @@
-// @ts-nocheck - Type checking skipped for DTO compatibility
-// src/cdr/cdr.service.ts
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/sequelize';
 import { Cdr, Contact, Agent } from '../models';
-import {
-  CreateCdrDto,
-  UpdateCdrDto,
-  GetCdrsQueryDto,
-} from '@ahk-enterprise/shared';
-import { Op } from 'sequelize';
+import { Op, WhereOptions } from 'sequelize';
+
+interface CreateCdrDto {
+  projectId?: string | null;
+  from: string | null;
+  to: string | null;
+  direction: 'inbound' | 'outbound' | 'internal' | 'unknown';
+  duration: number;
+  startTime: string | null;
+  endTime: string | null;
+  recording: string | null;
+  status: 'answered' | 'missed' | 'busy' | 'cancelled' | 'failed';
+  contactId?: string | null;
+  agentId?: string | null;
+}
+
+interface UpdateCdrDto {
+  transcript?: string;
+  sentiment?: string;
+  redFlags?: string[];
+}
+
+interface GetCdrsQueryDto {
+  limit?: number;
+  offset?: number;
+  projectId?: string;
+  status?: string;
+  direction?: string;
+  agentId?: string;
+  contactId?: string;
+  search?: string;
+}
 
 @Injectable()
 export class CdrService {
@@ -18,10 +42,14 @@ export class CdrService {
   ) {}
 
   async create(createCdrDto: CreateCdrDto): Promise<Cdr> {
-    const cdr = await this.cdrModel.create({
+    // Convert string dates to Date objects
+    const cdrData: any = {
       ...createCdrDto,
-    });
+      startTime: createCdrDto.startTime ? new Date(createCdrDto.startTime) : null,
+      endTime: createCdrDto.endTime ? new Date(createCdrDto.endTime) : null,
+    };
 
+    const cdr = await this.cdrModel.create(cdrData);
     return cdr;
   }
 
@@ -31,6 +59,7 @@ export class CdrService {
     const {
       limit = 50,
       offset = 0,
+      projectId,
       status,
       direction,
       agentId,
@@ -40,6 +69,8 @@ export class CdrService {
 
     const where: any = {};
 
+    // Multi-tenancy: Filter by projectId
+    if (projectId) where.projectId = projectId;
     if (status) where.status = status;
     if (direction) where.direction = direction;
     if (agentId) where.agentId = agentId;
@@ -89,7 +120,7 @@ export class CdrService {
 
   async update(
     id: string,
-    updateCdrDto: Omit<UpdateCdrDto | 'id'>
+    updateCdrDto: UpdateCdrDto
   ): Promise<Cdr> {
     const cdr = await this.findOne(id);
 

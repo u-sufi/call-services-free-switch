@@ -1,20 +1,15 @@
 import { Module } from '@nestjs/common';
-import { ConfigModule, ConfigService } from '@nestjs/config';
+import { ConfigModule } from '@nestjs/config';
 import { SequelizeModule } from '@nestjs/sequelize';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
+import { AuthModule } from '../auth/auth.module';
+import { ProjectModule } from '../project/project.module';
 import { EslModule } from '../esl/esl.module';
 import { FsModule } from '../fs/fs.module';
 import { CdrModule } from '../cdr/cdr.module';
 import { ContactModule } from '../contact/contact.module';
 import { AgentModule } from '../agent/agent.module';
-import { JobModule } from '../job/job.module';
-import { StorageModule } from '@ahk-enterprise/integrations';
-import { resolve } from 'path';
-
-const SERVICE_ROOT = resolve(__dirname, '../..');
-const SERVICE_ENV_PATH = resolve(SERVICE_ROOT, '.env');
-const PROJECT_ROOT_ENV_PATH = resolve(SERVICE_ROOT, '../..');
 
 function buildSslOptions() {
   if (!process.env.DB_SSL) return undefined;
@@ -34,7 +29,7 @@ function buildSslOptions() {
   imports: [
     ConfigModule.forRoot({
       isGlobal: true,
-      envFilePath: [SERVICE_ENV_PATH, `${PROJECT_ROOT_ENV_PATH}/.env`],
+      envFilePath: ['.env'],
       expandVariables: true,
       ignoreEnvFile: false,
     }),
@@ -45,7 +40,7 @@ function buildSslOptions() {
         port: parseInt(process.env.DB_PORT ?? '5432', 10),
         username: process.env.DB_USER || 'postgres',
         password: process.env.DB_PASS || 'postgres',
-        database: process.env.DB_NAME || 'ahk',
+        database: process.env.DB_NAME || 'call_service',
         dialectOptions: process.env.DB_SSL
           ? {
               ssl: buildSslOptions(),
@@ -66,44 +61,13 @@ function buildSslOptions() {
         logging: false,
       }),
     }),
-    StorageModule.forRootAsync({
-      useFactory: (configService: ConfigService) => {
-        const connectionString = configService.get<string>(
-          'AZURE_STORAGE_CONNECTION_STRING'
-        );
-        const accountName = configService.get<string>(
-          'AZURE_STORAGE_ACCOUNT_NAME'
-        );
-        const accountKey = configService.get<string>(
-          'AZURE_STORAGE_ACCOUNT_KEY'
-        );
-        const defaultContainer =
-          configService.get<string>('AZURE_STORAGE_DEFAULT_CONTAINER') ||
-          'call-recordings';
-
-        // Only pass connectionString OR account credentials, not both
-        return {
-          provider: 'azure' as const,
-          azure: connectionString
-            ? {
-                connectionString: connectionString,
-                defaultContainer: defaultContainer,
-              }
-            : {
-                accountName: accountName,
-                accountKey: accountKey,
-                defaultContainer: defaultContainer,
-              },
-        };
-      },
-      inject: [ConfigService],
-    }),
+    AuthModule,
+    ProjectModule,
     EslModule,
     FsModule,
     CdrModule,
     ContactModule,
     AgentModule,
-    JobModule,
   ],
   controllers: [AppController],
   providers: [AppService],

@@ -1,41 +1,46 @@
-import { Controller, forwardRef, Inject } from '@nestjs/common';
-import { MessagePattern, Payload } from '@nestjs/microservices';
+import { Controller, Get, Post, Query, Body, Res, Header } from '@nestjs/common';
+import { Response } from 'express';
 import { toXml, xmlToJson } from '../shared/utils';
 import { FsService } from './fs.service';
 import { CdrService } from '../cdr/cdr.service';
 import { ContactService } from '../contact/contact.service';
 import { AgentService } from '../agent/agent.service';
-import { FsRecordingUploadDto } from '@ahk-enterprise/shared';
-import { JobService } from '../job/job.service';
 import dialplan from './data/dialplan.json';
 
-@Controller()
+interface FsRecordingUploadDto {
+  fileUrl: string;
+  blobName: string;
+}
+
+@Controller('fs')
 export class FsController {
   constructor(
     private readonly fsService: FsService,
     private readonly cdrService: CdrService,
     private readonly contactService: ContactService,
-    private readonly agentService: AgentService,
-    @Inject(forwardRef(() => JobService))
-    private readonly jobService?: JobService
+    private readonly agentService: AgentService
   ) {}
 
-  @MessagePattern('fs.getDirectory')
+  @Get('directory')
+  @Header('Content-Type', 'text/xml')
   async getDirectory() {
     const directory = await this.fsService.getDirectory();
     const agentsXml = toXml({ data: directory, addHeader: true });
     return agentsXml;
   }
 
-  @MessagePattern('fs.getDialPlan')
+  @Get('dialplan')
+  @Header('Content-Type', 'text/xml')
   async getDialPlan(
-    @Payload()
-    payload: {
-      from: string;
-      to: string;
-      variableSipReqUser: string;
-    }
+    @Query('from') fromParam: string,
+    @Query('to') toParam: string,
+    @Query('variable_sip_req_user') variableSipReqUserParam: string
   ) {
+    const payload = {
+      from: fromParam,
+      to: toParam,
+      variableSipReqUser: variableSipReqUserParam,
+    };
     const { from, to, variableSipReqUser } = payload || {};
 
     // Determine direction
@@ -87,8 +92,10 @@ export class FsController {
     return dialplanXml;
   }
 
-  @MessagePattern('fs.postCdr')
-  async poastCdr(@Payload() cdr: string) {
+  @Post('cdr')
+  async postCdr(@Body() body: any, @Res() res: Response) {
+    // FreeSWITCH sends CDR as XML in the body
+    const cdr = typeof body === 'string' ? body : body.cdr;
     const jsonCdr = await xmlToJson(cdr);
     const simplifiedCdr = this.fsService.simplifyFsCdr(jsonCdr);
 
@@ -133,23 +140,20 @@ export class FsController {
       }
     }
 
-    return await this.cdrService.create({
+    const createdCdr = await this.cdrService.create({
       ...simplifiedCdr,
       contactId,
       agentId,
     });
+
+    res.status(200).json({ success: true, cdrId: createdCdr.id });
   }
 
-  @MessagePattern('fs.recording')
-  async poastRecording(@Payload() payload: FsRecordingUploadDto) {
-    await this.jobService
-      .addTranscriptionJob(payload.blobName)
-      .catch((error) => {
-        // Log error but don't fail CDR creation
-        console.error(
-          `Failed to queue transcription job for blob ${payload.blobName}:`,
-          error
-        );
-      });
+  @Post('recording')
+  async postRecording(@Body() payload: FsRecordingUploadDto) {
+    // For now, just acknowledge the recording upload
+    // Transcription job processing will be added later
+    console.log(`Recording uploaded: ${payload.blobName}`);
+    return { success: true, message: 'Recording received' };
   }
 }

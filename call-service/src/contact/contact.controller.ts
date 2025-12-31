@@ -1,65 +1,61 @@
-import { Controller } from '@nestjs/common';
-import { MessagePattern, Payload } from '@nestjs/microservices';
+import { Controller, Get, Post, Put, Delete, Body, Param, Query } from '@nestjs/common';
 import { ContactService } from './contact.service';
-import {
-  CreateContactDto,
-  UpdateContactDto,
-  GetContactsQueryDto,
-} from '@ahk-enterprise/shared';
 
-@Controller()
+interface CreateContactDto {
+  phone: string;
+  name?: string | null;
+  agentId?: string;
+}
+
+interface UpdateContactDto {
+  phone?: string;
+  name?: string | null;
+}
+
+interface GetContactsQueryDto {
+  limit?: number;
+  offset?: number;
+  phone?: string;
+  name?: string;
+  agentId?: string;
+  search?: string;
+}
+
+@Controller('contacts')
 export class ContactController {
   constructor(private readonly contactService: ContactService) {}
 
-  // CREATE
-  // pattern: 'contact.create'
-  // payload: CreateContactDto
-  @MessagePattern('contact.create')
-  async create(@Payload() createContactDto: CreateContactDto) {
+  @Post()
+  async create(@Body() createContactDto: CreateContactDto) {
     return this.contactService.create(createContactDto);
   }
 
-  // FIND ALL
-  // pattern: 'contact.findAll'
-  // payload: { limit?, offset?, name, phone, search?, agentId? }
-  @MessagePattern('contact.findAll')
-  async findAll(
-    @Payload() payload: GetContactsQueryDto & { agentId?: string }
-  ) {
-    const { limit, offset, name, phone, search, agentId } = payload || {};
-
+  @Get()
+  async findAll(@Query() query: GetContactsQueryDto) {
+    const { limit, offset, phone, name, agentId, search } = query;
     return this.contactService.findAll({
-      limit,
-      offset,
-      name,
+      limit: limit ? parseInt(limit.toString(), 10) : undefined,
+      offset: offset ? parseInt(offset.toString(), 10) : undefined,
       phone,
-      search,
+      name,
       agentId,
+      search,
     });
   }
 
-  // FIND ONE
-  // pattern: 'contact.findOne'
-  // payload: { id }
-  @MessagePattern('contact.findOne')
-  async findOne(@Payload() payload: { id: string }) {
-    return this.contactService.findOne(payload.id);
+  @Get(':id')
+  async findOne(@Param('id') id: string) {
+    return this.contactService.findOne(id);
   }
 
-  // UPDATE
-  // pattern: 'contact.update'
-  // payload: { id, data: UpdateContactDto }
-  @MessagePattern('contact.update')
-  async update(@Payload() payload: UpdateContactDto) {
-    return this.contactService.update(payload.id, payload);
+  @Put(':id')
+  async update(@Param('id') id: string, @Body() updateContactDto: UpdateContactDto) {
+    return this.contactService.update(id, updateContactDto);
   }
 
-  // DELETE
-  // pattern: 'contact.remove'
-  // payload: { id }
-  @MessagePattern('contact.remove')
-  async remove(@Payload() payload: { id: string }) {
-    await this.contactService.remove(payload.id);
+  @Delete(':id')
+  async remove(@Param('id') id: string) {
+    await this.contactService.remove(id);
     return { success: true };
   }
 }

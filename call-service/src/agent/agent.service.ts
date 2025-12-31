@@ -1,15 +1,31 @@
-// @ts-nocheck - Type checking skipped due to DTO type mismatches
-// src/agent/agent.service.ts
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/sequelize';
 import { Agent } from '../models';
-import type {
-  GetCallAgentsQueryDto,
-  CreateCallAgentDto,
-  UpdateCallAgentDto,
-} from '@ahk-enterprise/shared';
-import { Op } from 'sequelize';
+import { Op, WhereOptions } from 'sequelize';
 import { generateA1, generatePassword } from '../shared/utils';
+
+interface GetCallAgentsQueryDto {
+  limit?: number;
+  offset?: number;
+  projectId?: string;
+  adminId?: string;
+  fsId?: number;
+  search?: string;
+}
+
+interface CreateCallAgentDto {
+  projectId?: string;
+  adminId?: string;
+  externalUserId?: string;
+  fsId?: number;
+  fsPassword?: string;
+}
+
+interface UpdateCallAgentDto {
+  adminId?: string;
+  externalUserId?: string;
+  fsPassword?: string;
+}
 
 @Injectable()
 export class AgentService {
@@ -42,15 +58,21 @@ export class AgentService {
   async findAllPaginated(
     params: GetCallAgentsQueryDto
   ): Promise<{ rows: Agent[]; count: number }> {
-    const { limit = 50, offset = 0, adminId, fsId, search } = params || {};
+    const { limit = 50, offset = 0, projectId, adminId, fsId, search } = params || {};
 
     const where: any = {};
 
+    // Multi-tenancy: Filter by projectId
+    if (projectId) where.projectId = projectId;
     if (adminId) where.adminId = adminId;
     if (fsId) where.fsId = fsId;
 
     if (search) {
-      where[Op.or] = [{ adminId: search }, { fsId: search }];
+      where[Op.or] = [
+        { adminId: search },
+        { externalUserId: search },
+        { fsId: search }
+      ];
     }
 
     const result = await this.agentModel.findAndCountAll({

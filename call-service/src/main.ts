@@ -1,34 +1,18 @@
 import { NestFactory } from '@nestjs/core';
-import { Transport, MicroserviceOptions } from '@nestjs/microservices';
 import { AppModule } from './app/app.module';
 import { ValidationPipe, Logger } from '@nestjs/common';
-import { initializeSentry, Sentry } from '@ahk-enterprise/shared';
-
-// Initialize Sentry FIRST
-initializeSentry({
-  dsn: process.env.SENTRY_DSN_CALL_SERVICE || '',
-  serviceName: 'call-service',
-  environment: process.env.NODE_ENV || 'development',
-  release: process.env.RELEASE_VERSION,
-  tracesSampleRate: parseFloat(process.env.SENTRY_TRACES_SAMPLE_RATE || '1.0'),
-  profilesSampleRate: parseFloat(process.env.SENTRY_PROFILES_SAMPLE_RATE || '1.0'),
-  enabled: process.env.SENTRY_ENABLED !== 'false',
-});
 
 async function bootstrap() {
   const logger = new Logger('CallService');
 
-  // Create microservice with TCP transport
-  const app = await NestFactory.createMicroservice<MicroserviceOptions>(
-    AppModule,
-    {
-      transport: Transport.TCP,
-      options: {
-        host: process.env.CALL_SVC_HOST || '127.0.0.1',
-        port: parseInt(process.env.CALL_SVC_PORT || '4005', 10),
-      },
-    }
-  );
+  // Create HTTP application
+  const app = await NestFactory.create(AppModule);
+
+  // Enable CORS
+  app.enableCors({
+    origin: process.env.CORS_ORIGIN || '*',
+    credentials: true,
+  });
 
   // Enable validation
   app.useGlobalPipes(
@@ -39,17 +23,21 @@ async function bootstrap() {
     })
   );
 
-  await app.listen();
-  logger.log(
-    `🚀 Call Service is running on port ${
-      process.env.CALL_SVC_PORT || '4005'
-    }`
-  );
+  // Set global prefix
+  app.setGlobalPrefix('api', {
+    exclude: ['health', 'fs/*'],
+  });
+
+  const port = parseInt(process.env.PORT || '3000', 10);
+  await app.listen(port);
+  
+  logger.log(`🚀 Call Service is running on http://localhost:${port}`);
+  logger.log(`📡 FreeSWITCH endpoints available at http://localhost:${port}/fs/*`);
+  logger.log(`🔌 API endpoints available at http://localhost:${port}/api/*`);
 }
 
 bootstrap().catch((error) => {
   const logger = new Logger('CallService');
-  Sentry.captureException(error);
   logger.error('Failed to start Call Service:', error);
   process.exit(1);
 });

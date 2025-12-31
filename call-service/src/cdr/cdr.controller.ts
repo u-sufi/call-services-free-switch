@@ -1,37 +1,57 @@
-// @ts-nocheck - Type checking skipped for DTO compatibility
-// src/cdr/cdr.controller.ts
-import { Controller } from '@nestjs/common';
-import { MessagePattern, Payload } from '@nestjs/microservices';
+import { Controller, Get, Post, Put, Delete, Body, Param, Query, UseGuards } from '@nestjs/common';
 import { CdrService } from './cdr.service';
-import {
-  CreateCdrDto,
-  UpdateCdrDto,
-  GetCdrsQueryDto,
-} from '@ahk-enterprise/shared';
+import { ApiKeyGuard } from '../auth/api-key.guard';
+import { ProjectId } from '../auth/project.decorator';
 
-@Controller()
+interface CreateCdrDto {
+  from: string | null;
+  to: string | null;
+  direction: 'inbound' | 'outbound' | 'internal' | 'unknown';
+  duration: number;
+  startTime: string | null;
+  endTime: string | null;
+  recording: string | null;
+  status: 'answered' | 'missed' | 'busy' | 'cancelled' | 'failed';
+  contactId?: string | null;
+  agentId?: string | null;
+}
+
+interface UpdateCdrDto {
+  transcript?: string;
+  sentiment?: string;
+  redFlags?: string[];
+}
+
+interface GetCdrsQueryDto {
+  limit?: number;
+  offset?: number;
+  status?: string;
+  direction?: string;
+  agentId?: string;
+  contactId?: string;
+  search?: string;
+}
+
+@Controller('cdrs')
+@UseGuards(ApiKeyGuard)
 export class CdrController {
   constructor(private readonly cdrService: CdrService) {}
 
-  // CREATE
-  // pattern: 'cdr.create'
-  // payload: CreateCdrDto
-  @MessagePattern('cdr.create')
-  async create(@Payload() createCdrDto: CreateCdrDto) {
+  @Post()
+  async create(@Body() createCdrDto: CreateCdrDto) {
     return this.cdrService.create(createCdrDto);
   }
 
-  // FIND ALL
-  // pattern: 'cdr.findAll'
-  // payload: { limit?, offset?, status?, direction?, agentId?, contactId?, search? }
-  @MessagePattern('cdr.findAll')
-  async findAll(@Payload() payload: GetCdrsQueryDto) {
-    const { limit, offset, status, direction, agentId, contactId, search } =
-      payload || {};
-
+  @Get()
+  async findAll(
+    @ProjectId() projectId: string,
+    @Query() query: GetCdrsQueryDto
+  ) {
+    const { limit, offset, status, direction, agentId, contactId, search } = query;
     return this.cdrService.findAll({
-      limit,
-      offset,
+      projectId,
+      limit: limit ? parseInt(limit.toString(), 10) : undefined,
+      offset: offset ? parseInt(offset.toString(), 10) : undefined,
       status,
       direction,
       agentId,
@@ -40,29 +60,19 @@ export class CdrController {
     });
   }
 
-  // FIND ONE
-  // pattern: 'cdr.findOne'
-  // payload: { id }
-  @MessagePattern('cdr.findOne')
-  async findOne(@Payload() payload: { id: string }) {
-    return this.cdrService.findOne(payload.id);
+  @Get(':id')
+  async findOne(@Param('id') id: string) {
+    return this.cdrService.findOne(id);
   }
 
-  // UPDATE
-  // pattern: 'cdr.update'
-  // payload: { id, data: UpdateCdrDto }
-  @MessagePattern('cdr.update')
-  async update(@Payload() payload: UpdateCdrDto) {
-    const { id, data } = payload;
-    return this.cdrService.update(id, data);
+  @Put(':id')
+  async update(@Param('id') id: string, @Body() updateCdrDto: UpdateCdrDto) {
+    return this.cdrService.update(id, updateCdrDto);
   }
 
-  // DELETE
-  // pattern: 'cdr.remove'
-  // payload: { id }
-  @MessagePattern('cdr.remove')
-  async remove(@Payload() payload: { id: string }) {
-    await this.cdrService.remove(payload.id);
+  @Delete(':id')
+  async remove(@Param('id') id: string) {
+    await this.cdrService.remove(id);
     return { success: true };
   }
 }

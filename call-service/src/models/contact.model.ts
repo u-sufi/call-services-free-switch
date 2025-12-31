@@ -1,9 +1,11 @@
 import { Table, Column, Model, DataType, HasMany, ForeignKey, BelongsTo } from 'sequelize-typescript';
 import { Cdr } from './cdr.model';
 import { Agent } from './agent.model';
+import { Project } from './project.model';
 
 export interface ContactAttributes {
   id: string;
+  projectId?: string | null;
   name?: string | null;
   phone: string;
   agentId?: string | null;
@@ -30,6 +32,17 @@ export class Contact extends Model<
     primaryKey: true,
   })
   declare id: string;
+
+  @ForeignKey(() => Project)
+  @Column({
+    field: 'project_id',
+    type: DataType.UUID,
+    allowNull: true,
+  })
+  projectId!: string | null;
+
+  @BelongsTo(() => Project)
+  project!: Project | null;
 
   @Column({
     field: 'name',

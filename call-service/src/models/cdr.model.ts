@@ -8,12 +8,14 @@ import {
 } from 'sequelize-typescript';
 import { Contact } from './contact.model';
 import { Agent } from './agent.model';
+import { Project } from './project.model';
 
 export type CdrStatus = 'answered' | 'missed' | 'busy' | 'cancelled' | 'failed';
 export type CallDirection = 'inbound' | 'outbound' | 'internal' | 'unknown';
 
 export interface CdrAttributes {
   id: string;
+  projectId: string | null;
   from: string | null;
   to: string | null;
   direction: CallDirection;
@@ -47,6 +49,17 @@ export class Cdr extends Model<CdrAttributes, CdrCreationAttributes> {
     primaryKey: true,
   })
   declare id: string;
+
+  @ForeignKey(() => Project)
+  @Column({
+    field: 'project_id',
+    type: DataType.UUID,
+    allowNull: true,
+  })
+  projectId!: string | null;
+
+  @BelongsTo(() => Project)
+  project!: Project | null;
 
   @Column({
     field: 'from',

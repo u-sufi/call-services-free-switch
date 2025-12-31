@@ -1,78 +1,97 @@
-import { Controller } from '@nestjs/common';
-import { MessagePattern, Payload } from '@nestjs/microservices';
+import { Controller, Get, Post, Put, Delete, Body, Param, Query, UseGuards } from '@nestjs/common';
 import { AgentService } from './agent.service';
-import {
-  CreateCallAgentDto,
-  UpdateCallAgentDto,
-  GetCallAgentsQueryDto,
-} from '@ahk-enterprise/shared';
+import { ApiKeyGuard } from '../auth/api-key.guard';
+import { ProjectId } from '../auth/project.decorator';
 
-@Controller()
+interface CreateCallAgentDto {
+  adminId?: string;
+  externalUserId?: string;
+  fsId?: number;
+  fsPassword?: string;
+}
+
+interface UpdateCallAgentDto {
+  id: string;
+  adminId?: string;
+  fsPassword?: string;
+}
+
+interface GetCallAgentsQueryDto {
+  limit?: number;
+  offset?: number;
+  adminId?: string;
+  fsId?: number;
+  search?: string;
+}
+
+@Controller('agents')
+@UseGuards(ApiKeyGuard)
 export class AgentController {
   constructor(private readonly agentService: AgentService) {}
 
-  // CREATE
-  // pattern: 'agent.create'
-  // payload: CreateAgentDto
-  @MessagePattern('agent.create')
-  async create(@Payload() createAgentDto: CreateCallAgentDto) {
-    return this.agentService.create(createAgentDto);
+  @Post()
+  async create(
+    @ProjectId() projectId: string,
+    @Body() createAgentDto: CreateCallAgentDto
+  ) {
+    return this.agentService.create({ ...createAgentDto, projectId });
   }
 
-  // FIND ALL
-  // pattern: 'agent.findAll'
-  // payload: { limit?, offset?, name, phone, search? }
-  @MessagePattern('agent.findAll')
-  async findAll(@Payload() payload: GetCallAgentsQueryDto) {
-    const { limit, offset, adminId, fsId, search } = payload || {};
-
+  @Get()
+  async findAll(
+    @ProjectId() projectId: string,
+    @Query() query: GetCallAgentsQueryDto
+  ) {
+    const { limit, offset, adminId, fsId, search } = query;
     return this.agentService.findAllPaginated({
-      limit,
-      offset,
+      projectId,
+      limit: limit ? parseInt(limit.toString(), 10) : undefined,
+      offset: offset ? parseInt(offset.toString(), 10) : undefined,
       adminId,
-      fsId,
+      fsId: fsId ? parseInt(fsId.toString(), 10) : undefined,
       search,
     });
   }
 
-  // ME
-  // pattern: 'agent.me'
-  // payload: { adminId }
-  @MessagePattern('agent.me')
-  async me(@Payload() payload: { adminId: string }) {
-    return this.agentService.find({ adminId: payload.adminId });
+  @Post('credentials')
+  async getFSCredentials(
+    @ProjectId() projectId: string,
+    @Body() payload: { adminId?: string; externalUserId?: string }
+  ) {
+    // For multi-tenant: use externalUserId if provided, otherwise fall back to adminId
+    const userId = payload.externalUserId || payload.adminId;
+    if (!userId) {
+      throw new Error('Either externalUserId or adminId must be provided');
+    }
+    return this.agentService.getFSCredentials(userId);
   }
 
-  // Get FreeSwitch Credentials
-  // pattern: 'agent.me'
-  // payload: { adminId }
-  @MessagePattern('agent.getFSCredentials')
-  async getFSCredentials(@Payload() payload: { adminId: string }) {
-    return this.agentService.getFSCredentials(payload.adminId);
+  @Get(':id')
+  async findOne(
+    @ProjectId() projectId: string,
+    @Param('id') id: string
+  ) {
+    // TODO: Verify agent belongs to project
+    return this.agentService.findOne(id);
   }
 
-  // FIND ONE
-  // pattern: 'agent.findOne'
-  // payload: { id }
-  @MessagePattern('agent.findOne')
-  async findOne(@Payload() payload: { id: string }) {
-    return this.agentService.findOne(payload.id);
+  @Put(':id')
+  async update(
+    @ProjectId() projectId: string,
+    @Param('id') id: string,
+    @Body() updateAgentDto: UpdateCallAgentDto
+  ) {
+    // TODO: Verify agent belongs to project
+    return this.agentService.update(id, updateAgentDto);
   }
 
-  // UPDATE
-  // pattern: 'agent.update'
-  // payload: { id, data: UpdateAgentDto }
-  @MessagePattern('agent.update')
-  async update(@Payload() payload: UpdateCallAgentDto) {
-    return this.agentService.update(payload.id, payload);
-  }
-
-  // DELETE
-  // pattern: 'agent.remove'
-  // payload: { id }
-  @MessagePattern('agent.remove')
-  async remove(@Payload() payload: { id: string }) {
-    await this.agentService.remove(payload.id);
+  @Delete(':id')
+  async remove(
+    @ProjectId() projectId: string,
+    @Param('id') id: string
+  ) {
+    // TODO: Verify agent belongs to project
+    await this.agentService.remove(id);
     return { success: true };
   }
 }
