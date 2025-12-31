@@ -1,0 +1,11 @@
+<include>
+  <extension name="inbound_telnyx">
+    <condition field="destination_number" expression="^ahktelnyx$">
+      <!-- <action application="set" data="context=agent-queue" />
+      <action application="bridge" data="sofia/internal/1000@localhost" /> -->
+      <action application="record_session" data="$${recordings_dir}/${strftime(%Y-%m-%d-%H-%M-%S)}_${uuid}_${destination_number}_${caller_id_number}.wav 2"/>
+      <action application="set" data="domain_name=$${domain}" />
+      <action application="transfer" data="1001 XML default" />
+    </condition>
+  </extension>
+</include>

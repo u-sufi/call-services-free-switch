@@ -1,0 +1,39 @@
+<configuration name="xml_cdr.conf" description="XML CDR CURL logger">
+  <settings>
+
+    <!-- Enable logging B-leg -->
+    <param name="log-b-leg" value="false"/>
+
+    <!-- POST URL (replace with your actual backend) -->
+    <param name="url" value="$${BACKEND_BASE_URL}/fs/cdr?api_secret=$${BACKEND_SECRET_KEY}"/>
+
+    <!-- Send as JSON instead of XML -->
+    <param name="encode" value="true"/>
+
+    <!-- HTTP POST method -->
+    <param name="method" value="post"/>
+
+    <!-- Log requests/responses to FS log -->
+    <param name="log-http" value="true"/>
+
+    <!-- Optional extra headers -->
+    <!--
+    <param name="headers" value="X-Auth-Token: MYTOKEN"/>
+    -->
+
+    <!-- How long FS waits before sending CDR -->
+    <param name="delay" value="5"/>
+
+    <!-- Retry on failure -->
+    <param name="retries" value="3"/>
+
+    <!-- HTTP timeout -->
+    <param name="timeout" value="10"/>
+
+    <!-- Local log directory (optional) -->
+    <!--
+    <param name="log-dir" value="C:/Program Files/FreeSWITCH/log/json_cdr"/>
+    -->
+
+  </settings>
+</configuration>

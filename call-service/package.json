@@ -1,0 +1,91 @@
+{
+  "name": "@ahk-enterprise-backend/call-service",
+  "version": "0.0.1",
+  "private": true,
+  "nx": {
+    "targets": {
+      "build": {
+        "executor": "nx:run-commands",
+        "options": {
+          "command": "webpack --config=webpack.config.js --node-env=production",
+          "cwd": "apps/call-service"
+        },
+        "configurations": {
+          "development": {
+            "command": "webpack --config=webpack.config.js --node-env=development"
+          }
+        }
+      },
+      "prune-lockfile": {
+        "dependsOn": [
+          "build"
+        ],
+        "cache": true,
+        "executor": "@nx/js:prune-lockfile",
+        "outputs": [
+          "{workspaceRoot}/apps/call-service/dist/package.json",
+          "{workspaceRoot}/apps/call-service/dist/package-lock.json"
+        ],
+        "options": {
+          "buildTarget": "build"
+        }
+      },
+      "copy-workspace-modules": {
+        "dependsOn": [
+          "build"
+        ],
+        "cache": true,
+        "outputs": [
+          "{workspaceRoot}/apps/call-service/dist/workspace_modules"
+        ],
+        "executor": "@nx/js:copy-workspace-modules",
+        "options": {
+          "buildTarget": "build"
+        }
+      },
+      "prune": {
+        "dependsOn": [
+          "prune-lockfile",
+          "copy-workspace-modules"
+        ],
+        "executor": "nx:noop"
+      },
+      "serve": {
+        "continuous": true,
+        "executor": "@nx/js:node",
+        "defaultConfiguration": "development",
+        "dependsOn": [
+          "build"
+        ],
+        "options": {
+          "buildTarget": "@ahk-enterprise-backend/call-service:build",
+          "runBuildTargetDependencies": false
+        },
+        "configurations": {
+          "development": {
+            "buildTarget": "@ahk-enterprise-backend/call-service:build:development"
+          },
+          "production": {
+            "buildTarget": "@ahk-enterprise-backend/call-service:build:production"
+          }
+        }
+      }
+    }
+  },
+  "scripts": {
+    "migrate": "sequelize-cli db:migrate --config sequelize.config.js --migrations-path migrations",
+    "migrate:undo": "sequelize-cli db:migrate:undo --config sequelize.config.js --migrations-path migrations",
+    "migrate:undo:all": "sequelize-cli db:migrate:undo:all --config sequelize.config.js --migrations-path migrations",
+    "start": "node dist/main.js"
+  },
+  "dependencies": {
+    "@nestjs/config": "^4.0.2",
+    "@nestjs/sequelize": "^11.0.0",
+    "class-transformer": "^0.5.1",
+    "class-validator": "^0.14.1",
+    "pg": "^8.12.0",
+    "pg-hstore": "^2.3.4",
+    "sequelize": "^6.37.3",
+    "sequelize-typescript": "^2.1.6"
+  }
+}

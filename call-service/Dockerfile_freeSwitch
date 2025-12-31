@@ -1,0 +1,34 @@
+############################
+# Stage 1: Build Node env + deps
+############################
+FROM node:20-bullseye-slim AS node-builder
+
+WORKDIR /opt/fs-scripts
+
+# 1) Copy package files first for better build cache
+COPY ./apps/call-service/freeswitch/opt/fs-scripts/package*.json ./
+
+# 2) Install production dependencies
+RUN npm install --production
+
+# 3) Copy the rest of your script files
+COPY ./apps/call-service/freeswitch/opt/fs-scripts ./
+
+############################
+# Stage 2: FreeSWITCH runtime
+############################
+FROM safarov/freeswitch:1.10.12
+
+# Copy FreeSWITCH configuration
+COPY ./apps/call-service/freeswitch/conf /etc/freeswitch
+
+# Copy Node.js runtime from the builder image
+COPY --from=node-builder /usr/local/bin/node /usr/local/bin/node
+COPY --from=node-builder /usr/local/lib/node_modules /usr/local/lib/node_modules
+
+# Ensure npm/npx exist (if they aren't separate binaries in that Node image)
+RUN ln -s /usr/local/lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm \
+ && ln -s /usr/local/lib/node_modules/npm/bin/npx-cli.js /usr/local/bin/npx
+
+# Copy your scripts + node_modules into the runtime image
+COPY --from=node-builder /opt/fs-scripts /opt/fs-scripts

@@ -1,0 +1,9 @@
+{
+  "name": "fs-scripts",
+  "version": "1.0.0",
+  "dependencies": {
+    "@azure/storage-blob": "^12.29.1",
+    "dotenv": "^17.2.3",
+    "node-fetch": "^2.7.0"
+  }
+}

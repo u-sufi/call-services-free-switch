@@ -1,0 +1,9 @@
+<include>
+  <extension name="outbound_telnyx">
+    <condition field="destination_number" expression="^(\+?\d{10,15})$">
+      <action application="record_session" data="$${recordings_dir}/${strftime(%Y-%m-%d-%H-%M-%S)}_${uuid}_${destination_number}_${caller_id_number}.wav 2"/>
+      <action application="set" data="effective_caller_id_number=+$${EXTERNAL_SIP_CALLER_NUMBER}" />
+      <action application="bridge" data="sofia/gateway/telnyx/$1" />
+    </condition>
+  </extension>
+</include>

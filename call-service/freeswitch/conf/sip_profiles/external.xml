@@ -1,0 +1,143 @@
+<profile name="external">
+  <!--
+    FreeSWITCH Sofia SIP Profile: EXTERNAL
+    Purpose: Handles carrier/ITSP trunks and outbound registrations to providers.
+    Notes:
+      - Values like $${var} come from vars.xml.
+      - Grouped below by function with explanatory comments.
+  -->
+
+  <!-- ========================= -->
+  <!-- Gateways (Providers)      -->
+  <!-- ========================= -->
+  <gateways>
+    <!-- Include individual gateway definitions from conf/directory/external/*.xml -->
+    <X-PRE-PROCESS cmd="include" data="external/*.xml"/>
+  </gateways>
+
+  <!-- ========================= -->
+  <!-- Aliases                   -->
+  <!-- ========================= -->
+  <aliases>
+    <!-- Optional: Alternate names for this profile (usually not needed) -->
+  </aliases>
+
+  <!-- ========================= -->
+  <!-- Domains                   -->
+  <!-- ========================= -->
+  <domains>
+    <!-- For provider-facing profile: do NOT virtual-host; parse domain XML if present -->
+    <domain name="all" alias="false" parse="true"/>
+  </domains>
+
+  <!-- ========================= -->
+  <!-- Settings                  -->
+  <!-- ========================= -->
+  <settings>
+
+    <!-- ========================= -->
+    <!-- A. Logging & Diagnostics  -->
+    <!-- ========================= -->
+    <!-- Debug levels: 0=off, 1=on (enable temporarily for troubleshooting) -->
+    <param name="debug" value="0"/>
+    <!-- Full SIP message trace; heavy on logs, enable only while debugging -->
+    <param name="sip-trace" value="no"/>
+    <!-- Mirror SIP to a capture server (e.g., Homer/HEP). Off by default. -->
+    <param name="sip-capture" value="no"/>
+
+    <!-- ====================================== -->
+    <!-- B. Dialplan Selection & Call Context    -->
+    <!-- ====================================== -->
+    <!-- Use XML dialplan engine -->
+    <param name="dialplan" value="XML"/>
+    <!-- Inbound calls from providers typically land in 'public' for security policies -->
+    <param name="context" value="public"/>
+
+    <!-- ====================================== -->
+    <!-- C. SIP Bindings & Local Network         -->
+    <!-- ====================================== -->
+    <!-- External SIP listen port (defaults from vars.xml) -->
+    <param name="sip-port" value="$${external_sip_port}"/>
+    <!-- Bind IPs for signaling and media (usually public or NAT-translated interface) -->
+    <param name="sip-ip" value="$${local_ip_v4}"/>
+    <param name="rtp-ip" value="$${local_ip_v4}"/>
+    <!-- Local network ACL to classify private subnets -->
+    <param name="local-network-acl" value="localnet.auto"/>
+
+    <!-- ====================================== -->
+    <!-- D. DTMF, RTP Timing & Media Defaults    -->
+    <!-- ====================================== -->
+    <!-- RFC2833 telephone-event payload type -->
+    <param name="rfc2833-pt" value="101"/>
+    <!-- DTMF duration in ms -->
+    <param name="dtmf-duration" value="2000"/>
+    <!-- RTP scheduler; 'soft' is fine for most systems -->
+    <param name="rtp-timer-name" value="soft"/>
+    <!-- Default music-on-hold (rarely used on provider legs) -->
+    <param name="hold-music" value="$${hold_music}"/>
+
+    <!-- ====================================== -->
+    <!-- E. Codecs & Negotiation                 -->
+    <!-- ====================================== -->
+    <!-- Preferred codec lists (inbound from providers vs outbound to providers) -->
+    <param name="inbound-codec-prefs" value="$${global_codec_prefs}"/>
+    <param name="outbound-codec-prefs" value="$${outbound_codec_prefs}"/>
+    <!-- 'generous' accepts peer's preferred codec when compatible -->
+    <param name="inbound-codec-negotiation" value="generous"/>
+    <!-- Late negotiation can reduce early media transcoding -->
+    <param name="inbound-late-negotiation" value="true"/>
+
+    <!-- ====================================== -->
+    <!-- F. NAT Traversal & External Discovery   -->
+    <!-- ====================================== -->
+    <!-- Publicly advertised addresses for RTP/SIP -->
+    <param name="ext-rtp-ip" value="$${external_rtp_ip}"/>
+    <param name="ext-sip-ip" value="$${external_sip_ip}"/>
+
+    <!-- ====================================== -->
+    <!-- G. Presence & Subscriptions             -->
+    <!-- ====================================== -->
+    <!-- Presence is typically off on external profile -->
+    <param name="manage-presence" value="false"/>
+
+    <!-- ====================================== -->
+    <!-- H. Security & Authentication            -->
+    <!-- ====================================== -->
+    <!-- Nonce lifetime for SIP digest auth -->
+    <param name="nonce-ttl" value="60"/>
+    <!-- Don't require auth to send calls out via gateways; auth happens per-gateway -->
+    <param name="auth-calls" value="false"/>
+
+    <!-- ====================================== -->
+    <!-- I. Media Timeouts                        -->
+    <!-- ====================================== -->
+    <!-- Tear down calls when no RTP seen for N seconds -->
+    <param name="media_timeout" value="300"/>
+    <!-- Max hold duration before call is released -->
+    <param name="media_hold_timeout" value="1800"/>
+
+    <!-- ====================================== -->
+    <!-- J. TLS (SIP over TLS)                    -->
+    <!-- ====================================== -->
+    <!-- Enable TLS based on vars.xml toggle -->
+    <param name="tls" value="$${external_ssl_enable}"/>
+    <!-- Allow UDP/TCP alongside TLS unless set to true -->
+    <param name="tls-only" value="false"/>
+    <!-- Bind parameter for TLS transport -->
+    <param name="tls-bind-params" value="transport=tls"/>
+    <!-- TLS listen port for this profile -->
+    <param name="tls-sip-port" value="$${external_tls_port}"/>
+    <!-- Optional key passphrase (if your cert key is encrypted) -->
+    <param name="tls-passphrase" value=""/>
+    <!-- Certificate validation policy -->
+    <param name="tls-verify-date" value="true"/>
+    <param name="tls-verify-policy" value="none"/>
+    <param name="tls-verify-depth" value="2"/>
+    <!-- Restrict acceptable subjects for client certs (empty = any) -->
+    <param name="tls-verify-in-subjects" value=""/>
+    <!-- TLS protocol versions and ciphers (from vars.xml) -->
+    <param name="tls-version" value="$${sip_tls_version}"/>
+    <param name="tls-ciphers" value="$${sip_tls_ciphers}"/>
+
+  </settings>
+</profile>

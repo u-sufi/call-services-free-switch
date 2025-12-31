@@ -1,0 +1,371 @@
+{
+  "#tag": "document",
+  "type": "freeswitch/xml",
+  "section": {
+    "name": "dialplan",
+    "context": [
+      {
+        "name": "default",
+        "extension": [
+          {
+            "name": "outbound_telnyx",
+            "condition": [
+              {
+                "field": "destination_number",
+                "expression": "^(\\+?\\d{10,15})$",
+                "action": [
+                  {
+                    "application": "set",
+                    "data": "call_direction=outbound"
+                  },
+                  {
+                    "application": "set",
+                    "data": "recording_path=$${recordings_dir}/${strftime(%Y-%m-%d-%H-%M-%S)}_${uuid}_${destination_number}_${caller_id_number}.wav"
+                  },
+                  {
+                    "application": "record_session",
+                    "data": "${recording_path} 2"
+                  },
+                  {
+                    "application": "export",
+                    "data": "api_hangup_hook=bgapi system node /opt/fs-scripts/fs-azure-upload.js ${recording_path}"
+                  },
+                  {
+                    "application": "set",
+                    "data": "effective_caller_id_number=+$${EXTERNAL_SIP_CALLER_NUMBER}"
+                  },
+                  { "application": "bridge", "data": "sofia/gateway/telnyx/$1" }
+                ]
+              }
+            ]
+          },
+          {
+            "name": "Talking Clock Time",
+            "condition": [
+              {
+                "field": "destination_number",
+                "expression": "^9170$",
+                "action": [
+                  {
+                    "application": "set",
+                    "data": "call_direction=outbound"
+                  },
+                  {
+                    "application": "set",
+                    "data": "recording_path=$${recordings_dir}/${strftime(%Y-%m-%d-%H-%M-%S)}_${uuid}_${destination_number}_${caller_id_number}.wav"
+                  },
+                  {
+                    "application": "record_session",
+                    "data": "${recording_path} 2"
+                  },
+                  {
+                    "application": "set",
+                    "data": "api_hangup_hook=bgapi system node /opt/fs-scripts/fs-azure-upload.js ${recording_path}"
+                  },
+                  { "application": "answer" },
+                  {
+                    "application": "say",
+                    "data": "en CURRENT_TIME pronounced ${strepoch()}"
+                  },
+                  { "application": "sleep", "data": "2000" },
+                  { "application": "hangup" }
+                ]
+              }
+            ]
+          },
+          {
+            "name": "Local_Extension",
+            "condition": [
+              {
+                "field": "destination_number",
+                "expression": "^(10[01][0-9])$",
+                "action": [
+                  { "application": "export", "data": "dialed_extension=$1" },
+                  {
+                    "application": "bind_meta_app",
+                    "data": "1 b s execute_extension::dx XML features"
+                  },
+                  {
+                    "application": "bind_meta_app",
+                    "data": "2 b s record_session::$${recordings_dir}/${caller_id_number}.${strftime(%Y-%m-%d-%H-%M-%S)}.wav"
+                  },
+                  {
+                    "application": "bind_meta_app",
+                    "data": "3 b s execute_extension::cf XML features"
+                  },
+                  {
+                    "application": "bind_meta_app",
+                    "data": "4 b s execute_extension::att_xfer XML features"
+                  },
+                  { "application": "set", "data": "ringback=${us-ring}" },
+                  {
+                    "application": "set",
+                    "data": "transfer_ringback=$${hold_music}"
+                  },
+                  { "application": "set", "data": "call_timeout=30" },
+                  { "application": "set", "data": "hangup_after_bridge=true" },
+                  { "application": "set", "data": "continue_on_fail=true" },
+                  {
+                    "application": "hash",
+                    "data": "insert/${domain_name}-call_return/${dialed_extension}/${caller_id_number}"
+                  },
+                  {
+                    "application": "hash",
+                    "data": "insert/${domain_name}-last_dial_ext/${dialed_extension}/${uuid}"
+                  },
+                  {
+                    "application": "set",
+                    "data": "called_party_callgroup=${user_data(${dialed_extension}@${domain_name} var callgroup)}"
+                  },
+                  {
+                    "application": "hash",
+                    "data": "insert/${domain_name}-last_dial_ext/${called_party_callgroup}/${uuid}"
+                  },
+                  {
+                    "application": "hash",
+                    "data": "insert/${domain_name}-last_dial_ext/global/${uuid}"
+                  },
+                  {
+                    "application": "hash",
+                    "data": "insert/${domain_name}-last_dial/${called_party_callgroup}/${uuid}"
+                  },
+                  {
+                    "application": "bridge",
+                    "data": "user/${dialed_extension}@${domain_name}"
+                  },
+                  { "application": "answer" },
+                  { "application": "sleep", "data": "1000" },
+                  {
+                    "application": "bridge",
+                    "data": "loopback/app=voicemail:default ${domain_name} ${dialed_extension}"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+
+      {
+        "name": "public",
+        "extension": [
+          {
+            "name": "unloop",
+            "condition": [
+              { "field": "${unroll_loops}", "expression": "^true$" },
+              {
+                "field": "${sip_looped_call}",
+                "expression": "^true$",
+                "action": [
+                  { "application": "deflect", "data": "${destination_number}" }
+                ]
+              }
+            ]
+          },
+          {
+            "name": "outside_call",
+            "continue": "true",
+            "condition": [
+              {
+                "action": [
+                  { "application": "set", "data": "outside_call=true" },
+                  {
+                    "application": "export",
+                    "data": "RFC2822_DATE=${strftime(%a, %d %b %Y %T %z)}"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "name": "call_debug",
+            "continue": "true",
+            "condition": [
+              {
+                "field": "${call_debug}",
+                "expression": "^true$",
+                "break": "never",
+                "action": [{ "application": "info" }]
+              }
+            ]
+          },
+          {
+            "name": "public_extensions",
+            "condition": [
+              {
+                "field": "destination_number",
+                "expression": "^(10[01][0-9])$",
+                "action": [
+                  { "application": "transfer", "data": "$1 XML default" }
+                ]
+              }
+            ]
+          },
+          {
+            "name": "public_conference_extensions",
+            "condition": [
+              {
+                "field": "destination_number",
+                "expression": "^(3[5-8][01][0-9])$",
+                "action": [
+                  { "application": "transfer", "data": "$1 XML default" }
+                ]
+              }
+            ]
+          },
+          {
+            "name": "inbound_telnyx",
+            "condition": [
+              {
+                "field": "destination_number",
+                "expression": "^ahktelnyx$",
+                "action": [
+                  {
+                    "application": "set",
+                    "data": "call_direction=inbound"
+                  },
+                  {
+                    "application": "set",
+                    "data": "recording_path=$${recordings_dir}/${strftime(%Y-%m-%d-%H-%M-%S)}_${uuid}_${destination_number}_${caller_id_number}.wav"
+                  },
+                  {
+                    "application": "record_session",
+                    "data": "${recording_path} 2"
+                  },
+                  {
+                    "application": "set",
+                    "data": "api_hangup_hook=bgapi system node /opt/fs-scripts/fs-azure-upload.js ${recording_path}"
+                  },
+                  {
+                    "application": "set",
+                    "data": "domain_name=$${domain}"
+                  },
+                  { "application": "transfer", "data": "1001 XML default" }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+
+      {
+        "name": "features",
+        "extension": [
+          {
+            "name": "dx",
+            "condition": [
+              {
+                "field": "destination_number",
+                "expression": "^dx$",
+                "action": [
+                  { "application": "answer" },
+                  {
+                    "application": "read",
+                    "data": "11 11 'tone_stream://%(10000,0,350,440)' digits 5000 #"
+                  },
+                  {
+                    "application": "execute_extension",
+                    "data": "is_transfer XML features"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "name": "att_xfer",
+            "condition": [
+              {
+                "field": "destination_number",
+                "expression": "^att_xfer$",
+                "action": [
+                  {
+                    "application": "read",
+                    "data": "3 4 'tone_stream://%(10000,0,350,440)' digits 30000 #"
+                  },
+                  { "application": "set", "data": "origination_cancel_key=#" },
+                  {
+                    "application": "att_xfer",
+                    "data": "user/${digits}@$${domain}"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "name": "is_transfer",
+            "condition": [
+              { "field": "destination_number", "expression": "^is_transfer$" },
+              {
+                "field": "${digits}",
+                "expression": "^(\\d+)$",
+                "action": [
+                  {
+                    "application": "transfer",
+                    "data": "-bleg ${digits} XML default"
+                  }
+                ],
+                "anti_action": [
+                  { "application": "eval", "data": "cancel transfer" }
+                ]
+              }
+            ]
+          },
+          {
+            "name": "cf",
+            "condition": [
+              {
+                "field": "destination_number",
+                "expression": "^cf$",
+                "action": [
+                  { "application": "answer" },
+                  {
+                    "application": "transfer",
+                    "data": "-both 30${dialed_extension:2} XML default"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "name": "please_hold",
+            "condition": [
+              {
+                "field": "destination_number",
+                "expression": "^(10[01][0-9])$",
+                "action": [
+                  {
+                    "application": "set",
+                    "data": "transfer_ringback=$${hold_music}"
+                  },
+                  { "application": "answer" },
+                  { "application": "sleep", "data": "1500" },
+                  {
+                    "application": "playback",
+                    "data": "ivr/ivr-hold_connect_call.wav"
+                  },
+                  { "application": "transfer", "data": "$1 XML default" }
+                ]
+              }
+            ]
+          },
+          {
+            "name": "is_secure",
+            "continue": "true",
+            "condition": [
+              { "field": "${sip_via_protocol}", "expression": "tls" },
+              {
+                "field": "${rtp_secure_media_confirmed}",
+                "expression": "^true$",
+                "action": [
+                  { "application": "sleep", "data": "1000" },
+                  { "application": "playback", "data": "misc/call_secured.wav" }
+                ],
+                "anti_action": [{ "application": "eval", "data": "not_secure" }]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

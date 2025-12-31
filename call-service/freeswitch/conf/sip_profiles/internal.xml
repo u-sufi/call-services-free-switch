@@ -1,0 +1,188 @@
+<profile name="internal">
+  <!--
+    FreeSWITCH Sofia SIP Profile: INTERNAL
+    Purpose: Handles local/user registrations (phones/softphones/WebRTC) and internal call routing.
+    Notes:
+      - Values like $${var} come from vars.xml.
+      - Grouped below by function with explanatory comments.
+  -->
+
+  <!-- ========================= -->
+  <!-- Aliases & Gateways        -->
+  <!-- ========================= -->
+  <aliases>
+    <!-- Optional: Alternate names for this profile (leave empty unless needed) -->
+  </aliases>
+
+  <gateways>
+    <!-- Optional: Define SIP trunks to carriers/ITSPs (usually lives in 'external' profile) -->
+  </gateways>
+
+  <!-- ========================= -->
+  <!-- Domains                   -->
+  <!-- ========================= -->
+  <domains>
+    <!-- Accept requests for any configured domain. 'alias=true' allows virtual hosting. -->
+    <domain name="all" alias="true" parse="false"/>
+  </domains>
+
+  <!-- ========================= -->
+  <!-- Settings                  -->
+  <!-- ========================= -->
+  <settings>
+
+    <!-- ========================= -->
+    <!-- A. Logging & Diagnostics  -->
+    <!-- ========================= -->
+    <!-- Debug levels: 0=off, 1=on (use temporarily for troubleshooting) -->
+    <param name="debug" value="0"/>
+    <!-- Full SIP message trace; heavy on logs, enable only while debugging -->
+    <param name="sip-trace" value="no"/>
+    <!-- Mirror SIP to a capture server (e.g., Homer/HEP). Off by default. -->
+    <param name="sip-capture" value="no"/>
+    <!-- Sofia watchdog (recover unresponsive profile); disabled by default -->
+    <param name="watchdog-enabled" value="no"/>
+    <param name="watchdog-step-timeout" value="30000"/>
+    <param name="watchdog-event-timeout" value="30000"/>
+    <!-- Security logging: auth failures -->
+    <param name="log-auth-failures" value="false"/>
+    <!-- Forward unsolicited MWI NOTIFY upstream (rarely needed) -->
+    <param name="forward-unsolicited-mwi-notify" value="false"/>
+
+    <!-- ====================================== -->
+    <!-- B. Dialplan Selection & Call Context    -->
+    <!-- ====================================== -->
+    <!-- Use XML dialplan engine -->
+    <param name="dialplan" value="XML"/>
+    <!-- Inbound call context for this profile (commonly 'public' or 'default') -->
+    <param name="context" value="public"/>
+
+    <!-- ====================================== -->
+    <!-- C. SIP Bindings & Local Network         -->
+    <!-- ====================================== -->
+    <!-- SIP listen port for this profile (defaults from vars.xml) -->
+    <param name="sip-port" value="$${internal_sip_port}"/>
+    <!-- Bind IPs for signaling and media (typically local interface IP) -->
+    <param name="sip-ip" value="$${local_ip_v4}"/>
+    <param name="rtp-ip" value="$${local_ip_v4}"/>
+    <!-- Local network ACL to classify private subnets -->
+    <param name="local-network-acl" value="localnet.auto"/>
+    <!-- Apply inbound ACL for who may REGISTER/INVITE (maps to ACL 'domains') -->
+    <param name="apply-inbound-acl" value="domains"/>
+
+    <!-- ====================================== -->
+    <!-- D. DTMF, RTP Timing & Media Defaults    -->
+    <!-- ====================================== -->
+    <!-- RFC2833 telephone-event payload type -->
+    <param name="rfc2833-pt" value="101"/>
+    <!-- DTMF duration in ms (2000ms is generous for IVRs) -->
+    <param name="dtmf-duration" value="2000"/>
+    <!-- RTP scheduler; 'soft' is fine for most systems -->
+    <param name="rtp-timer-name" value="soft"/>
+    <!-- Default music-on-hold -->
+    <param name="hold-music" value="$${hold_music}"/>
+
+    <!-- ====================================== -->
+    <!-- E. Codecs & Negotiation                 -->
+    <!-- ====================================== -->
+    <!-- Preferred codec lists (pulls from vars.xml) -->
+    <param name="inbound-codec-prefs" value="$${global_codec_prefs}"/>
+    <param name="outbound-codec-prefs" value="$${global_codec_prefs}"/>
+    <!-- 'generous' accepts caller's preferred codec when compatible -->
+    <param name="inbound-codec-negotiation" value="generous"/>
+    <!-- Late negotiation can reduce early media transcoding -->
+    <param name="inbound-late-negotiation" value="true"/>
+
+    <!-- ====================================== -->
+    <!-- F. NAT Traversal & External Discovery   -->
+    <!-- ====================================== -->
+    <!-- Auto-detect NATed clients for signaling policy -->
+    <param name="apply-nat-acl" value="nat.auto"/>
+    <!-- External IPs for RTP/SIP advertised to NATed endpoints -->
+    <param name="ext-rtp-ip" value="$${external_rtp_ip}"/>
+    <param name="ext-sip-ip" value="$${external_sip_ip}"/>
+
+    <!-- ====================================== -->
+    <!-- G. Presence, BLF & Subscriptions        -->
+    <!-- ====================================== -->
+    <param name="manage-presence" value="true"/>
+    <!-- Where presence (BLF) events are published/consumed -->
+    <param name="presence-hosts" value="$${domain},$${local_ip_v4}"/>
+    <param name="presence-privacy" value="$${presence_privacy}"/>
+    <!-- Require auth on SUBSCRIBE (BLF/Presence) -->
+    <param name="auth-subscriptions" value="true"/>
+
+    <!-- ====================================== -->
+    <!-- H. Security & Authentication            -->
+    <!-- ====================================== -->
+    <!-- Require auth to originate calls from this profile -->
+    <param name="auth-calls" value="$${internal_auth_calls}"/>
+    <!-- Do NOT allow anonymous/unauthenticated registrations -->
+    <param name="accept-blind-reg" value="false"/>
+    <!-- Digest auth nonce lifetime in seconds -->
+    <param name="nonce-ttl" value="60"/>
+    <!-- For REGISTER: username in auth must match SIP username exactly -->
+    <param name="inbound-reg-force-matching-username" value="true"/>
+    <!-- Packet-level auth on all requests (rarely needed; keep false for perf) -->
+    <param name="auth-all-packets" value="false"/>
+    <!-- Determine realm to challenge based on From: header domain (multi-tenant) -->
+    <param name="challenge-realm" value="auto_from"/>
+
+    <!-- ====================================== -->
+    <!-- I. Registration/Domain Enforcement      -->
+    <!-- ====================================== -->
+    <!-- Force endpoints to register against this canonical domain -->
+    <param name="force-register-domain" value="$${domain}"/>
+    <param name="force-subscription-domain" value="$${domain}"/>
+    <param name="force-register-db-domain" value="$${domain}"/>
+
+    <!-- ====================================== -->
+    <!-- J. TLS (SIP over TLS)                   -->
+    <!-- ====================================== -->
+    <!-- Enable TLS based on vars.xml toggle -->
+    <param name="tls" value="$${internal_ssl_enable}"/>
+    <!-- Allow UDP/TCP alongside TLS unless set to true -->
+    <param name="tls-only" value="false"/>
+    <!-- Bind parameter for TLS transport -->
+    <param name="tls-bind-params" value="transport=tls"/>
+    <!-- TLS listen port for this profile -->
+    <param name="tls-sip-port" value="$${internal_tls_port}"/>
+    <!-- Optional key passphrase (if your cert key is encrypted) -->
+    <param name="tls-passphrase" value=""/>
+    <!-- Certificate validation policy -->
+    <param name="tls-verify-date" value="true"/>
+    <param name="tls-verify-policy" value="none"/>
+    <param name="tls-verify-depth" value="2"/>
+    <!-- Restrict acceptable subjects for client certs (empty = any) -->
+    <param name="tls-verify-in-subjects" value=""/>
+    <!-- TLS protocol versions and ciphers (from vars.xml) -->
+    <param name="tls-version" value="$${sip_tls_version}"/>
+    <param name="tls-ciphers" value="$${sip_tls_ciphers}"/>
+
+    <!-- ====================================== -->
+    <!-- K. WebRTC (WS/WSS)                      -->
+    <!-- ====================================== -->
+    <!-- Plain WebSocket for SIP over WS (e.g., SIP.js during dev/testing) -->
+    <param name="ws-binding"  value=":5066"/>
+    <!-- Secure WebSocket for WebRTC endpoints in browsers -->
+    <param name="wss-binding" value=":7443"/>
+
+    <!-- ====================================== -->
+    <!-- L. Recording & Storage                  -->
+    <!-- ====================================== -->
+    <!-- Default record location and naming template -->
+    <param name="record-path" value="$${recordings_dir}"/>
+    <param name="record-template" value="${caller_id_number}.${target_domain}.${strftime(%Y-%m-%d-%H-%M-%S)}.wav"/>
+
+    <!-- ====================================== -->
+    <!-- M. Media Timeouts                       -->
+    <!-- ====================================== -->
+    <!-- Tear down calls when no RTP seen for N seconds -->
+    <param name="media_timeout" value="300"/>
+    <!-- Max hold duration before call is released -->
+    <param name="media_hold_timeout" value="1800"/>
+
+    <!-- <param name="aggressive-nat-detection" value="true"/> -->
+
+  </settings>
+</profile>
