@@ -7,7 +7,7 @@
   "variable": [
     {
       "key": "baseUrl",
-      "value": "http://localhost:3000",
+      "value": "http://localhost:4006",
       "type": "string"
     },
     {
@@ -630,6 +630,89 @@
               "raw": "{{baseUrl}}/api/fs/cdr",
               "host": ["{{baseUrl}}"],
               "path": ["api", "fs", "cdr"]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Call Initiation (API)",
+      "item": [
+        {
+          "name": "Initiate Outbound Call",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "x-api-key",
+                "value": "{{apiKey}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"agentId\": \"{{agentId}}\",\n  \"toNumber\": \"+1234567890\",\n  \"callerId\": \"{{TELNYX_CALLER_ID_NUMBER}}\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/call/initiate",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "call", "initiate"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Initiate Call (No Agent)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "x-api-key",
+                "value": "{{apiKey}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"toNumber\": \"+1234567890\",\n  \"callerId\": \"19495431333\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/call/initiate",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "call", "initiate"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Hangup Call",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "x-api-key",
+                "value": "{{apiKey}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"callUuid\": \"your-call-uuid-here\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/call/hangup",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "call", "hangup"]
             }
           },
           "response": []

@@ -28,11 +28,11 @@ async function bootstrap() {
     exclude: ['health', 'fs/*'],
   });
 
-  const port = parseInt(process.env.PORT || '3000', 10);
+  const port = parseInt(process.env.PORT || '4006', 10);
   await app.listen(port);
   
   logger.log(`🚀 Call Service is running on http://localhost:${port}`);
-  logger.log(`📡 FreeSWITCH endpoints available at http://localhost:${port}/fs/*`);
+  logger.log(`📡 FreeSWITCH endpoints available at http://localhost:${port}/api/v1/call/fs/*`);
   logger.log(`🔌 API endpoints available at http://localhost:${port}/api/*`);
 }
 

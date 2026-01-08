@@ -41,7 +41,7 @@ function buildSslOptions() {
         username: process.env.DB_USER || 'postgres',
         password: process.env.DB_PASS || 'postgres',
         database: process.env.DB_NAME || 'call_service',
-        dialectOptions: process.env.DB_SSL
+        dialectOptions: process.env.DB_SSL === 'true'
           ? {
               ssl: buildSslOptions(),
               keepAlive: true,

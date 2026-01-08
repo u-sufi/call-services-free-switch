@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Query, Body, Res, Header } from '@nestjs/common';
+import { Controller, Get, Post, Query, Body, Res, Header, UseGuards, Injectable, CanActivate, ExecutionContext, UnauthorizedException } from '@nestjs/common';
 import { Response } from 'express';
 import { toXml, xmlToJson } from '../shared/utils';
 import { FsService } from './fs.service';
@@ -12,7 +12,22 @@ interface FsRecordingUploadDto {
   blobName: string;
 }
 
-@Controller('fs')
+@Injectable()
+class FsSecretGuard implements CanActivate {
+  canActivate(context: ExecutionContext): boolean {
+    const request = context.switchToHttp().getRequest();
+    const apiSecret = request.query.api_secret;
+    const expectedSecret = process.env.BACKEND_SECRET_KEY || 'abc1234';
+    
+    if (!apiSecret || apiSecret !== expectedSecret) {
+      throw new UnauthorizedException('Invalid FreeSWITCH API secret');
+    }
+    return true;
+  }
+}
+
+@Controller('v1/call/fs')
+@UseGuards(FsSecretGuard)
 export class FsController {
   constructor(
     private readonly fsService: FsService,

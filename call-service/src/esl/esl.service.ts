@@ -1,32 +1,62 @@
 import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
-// import { ConfigService } from '@nestjs/config';
-// import { Connection } from 'modesl';
+import { Connection } from 'modesl';
 
 @Injectable()
 export class EslService implements OnModuleInit {
   private readonly logger = new Logger(EslService.name);
-  // private conn!: Connection;
+  private conn!: Connection;
+  private isConnected = false;
 
-  constructor() // private readonly cfg: ConfigService
-  {}
+  constructor() {}
 
   onModuleInit() {
-    // const host = this.cfg.get('ESL_HOST', '127.0.0.1');
-    // const port = +this.cfg.get('ESL_PORT', '8021');
-    // const pass = this.cfg.get('ESL_PASS', 'ClueCon');
-    // this.conn = new Connection(host, port, pass, () => {
-    //   this.logger.log(`ESL connected ${host}:${port}`);
-    //   this.conn.subscribe('all');
-    // });
-    // this.conn.on('error', (e) => this.logger.error(e));
+    const host = process.env.FREESWITCH_ESL_HOST || 'localhost';
+    const port = parseInt(process.env.FREESWITCH_ESL_PORT || '8021', 10);
+    const pass = process.env.FREESWITCH_ESL_PASSWORD || 'ClueCon';
+    
+    this.logger.log(`🔌 Connecting to FreeSWITCH ESL: ${host}:${port}`);
+    
+    try {
+      this.conn = new Connection(host, port, pass, () => {
+        this.isConnected = true;
+        this.logger.log(`✅ ESL connected to ${host}:${port}`);
+        this.conn.subscribe('all');
+      });
+      
+      this.conn.on('error', (e) => {
+        this.isConnected = false;
+        this.logger.error('❌ ESL Error:', e);
+      });
+      
+      this.conn.on('esl::end', () => {
+        this.isConnected = false;
+        this.logger.warn('⚠️ ESL connection ended');
+      });
+    } catch (error) {
+      this.logger.error('❌ Failed to initialize ESL connection:', error);
+    }
   }
 
   bgapi(cmd: string): Promise<string> {
-    this.logger.debug(`ESL bgapi: ${cmd}`);
-    return new Promise(
-      (resolve) => resolve('')
-      // this.conn.bgapi(cmd, (r) => resolve(r.getBody()))
-    );
+    this.logger.debug(`📡 ESL bgapi: ${cmd}`);
+    
+    if (!this.isConnected || !this.conn) {
+      this.logger.warn('⚠️ ESL not connected, command will fail');
+      return Promise.reject(new Error('ESL not connected to FreeSWITCH'));
+    }
+    
+    return new Promise((resolve, reject) => {
+      try {
+        this.conn.bgapi(cmd, (response) => {
+          const body = response.getBody();
+          this.logger.debug(`📥 ESL response: ${body}`);
+          resolve(body);
+        });
+      } catch (error) {
+        this.logger.error('❌ ESL bgapi error:', error);
+        reject(error);
+      }
+    });
   }
 
   // Conference helpers
