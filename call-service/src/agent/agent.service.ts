@@ -44,7 +44,8 @@ export class AgentService {
     const fsId = (createAgentDto as any).fsId || '';
     const fsPassword = (createAgentDto as any).fsPassword || '';
 
-    const passwordHash = generateA1(fsId, 'ahksolution.com', fsPassword);
+    const domain = process.env.INTERNAL_DOMAIN || 'freeswitch.ahksolution.com';
+    const passwordHash = generateA1(fsId, domain, fsPassword);
 
     const agentData: any = {
       ...createAgentDto,
@@ -138,9 +139,10 @@ export class AgentService {
 
     const fsPassword = (updateAgentDto as any).fsPassword;
     if (fsPassword) {
+      const domain = process.env.INTERNAL_DOMAIN || 'freeswitch.ahksolution.com';
       const passwordHash = generateA1(
         `${agent.fsId}`,
-        'ahksolution.com',
+        domain,
         fsPassword
       );
       (updateAgentDto as any).fsPassword = passwordHash;

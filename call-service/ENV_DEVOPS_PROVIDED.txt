@@ -1,0 +1,65 @@
+# ============================================
+# DEVOPS PROVIDED CREDENTIALS
+# ============================================
+# Date: January 7, 2026
+# Status: ✅ Working on FreeSWITCH level (confirmed by DevOps)
+#
+# INSTRUCTIONS:
+# 1. Copy the FreeSWITCH section below to your .env file
+# 2. Update these three lines in your .env:
+#    FREESWITCH_ESL_HOST=157.173.117.207
+#    FREESWITCH_ESL_PORT=8021
+#    FREESWITCH_ESL_PASSWORD=YOUR_ESL_PASSWORD
+# 3. Restart backend: npm run start:dev
+# 4. Check logs for: ✅ ESL connected to 157.173.117.207:8021
+# ============================================
+
+# ============================================
+# FreeSWITCH ESL Configuration (DEVOPS PROVIDED)
+# ============================================
+FREESWITCH_ESL_HOST=157.173.117.207
+FREESWITCH_ESL_PORT=8021
+FREESWITCH_ESL_PASSWORD=YOUR_ESL_PASSWORD
+
+# FreeSWITCH Backend Secret (for callbacks)
+BACKEND_SECRET_KEY=YOUR_BACKEND_SECRET
+
+# Internal Domain
+INTERNAL_DOMAIN=157.173.117.207
+
+# ============================================
+# Quick Test Commands
+# ============================================
+
+# 1. Test ESL connection from your machine:
+telnet 157.173.117.207 8021
+
+# 2. Start backend:
+npm run start:dev
+
+# 3. Check logs for:
+# ✅ ESL connected to 157.173.117.207:8021
+
+# 4. Test API call:
+curl -X POST http://localhost:4006/api/v1/call/initiate \
+  -H "Content-Type: application/json" \
+  -H "x-api-key: YOUR_PROJECT_API_KEY" \
+  -d '{"toNumber":"+12025551234","callerId":"+19495431333"}'
+
+# ============================================
+# Expected Success Response:
+# ============================================
+# {
+#   "success": true,
+#   "message": "Call initiated successfully",
+#   "to": "+12025551234",
+#   "callerId": "+19495431333",
+#   "eslResponse": "+OK Job-UUID: ..."
+# }
+
+# ============================================
+# For Full Setup Instructions:
+# ============================================
+# See: DEVOPS_CREDENTIALS_SETUP.md
+
+
